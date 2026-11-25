@@ -1,0 +1,12 @@
+[
+{
+  "directory": "/home/luceyalex/blp_hf/build",
+  "command": "/usr/bin/gcc -g -Wall -Wextra -o CMakeFiles/snake.dir/hello.c.o -c /home/luceyalex/blp_hf/hello.c",
+  "file": "/home/luceyalex/blp_hf/hello.c"
+},
+{
+  "directory": "/home/luceyalex/blp_hf/build",
+  "command": "/usr/bin/gcc -g -Wall -Wextra -o CMakeFiles/snake.dir/test.c.o -c /home/luceyalex/blp_hf/test.c",
+  "file": "/home/luceyalex/blp_hf/test.c"
+}
+]
