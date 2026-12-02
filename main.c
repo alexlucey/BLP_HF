@@ -13,11 +13,16 @@
 #define BUFLEN (63)
 #define LINEBUFLEN (256)
 #define VALMAX (256)
+#define X_MAX (8)
+#define Y_MAX (3)
 
 #define STDIN_INDEX (0)
 #define SERIAL_INDEX (1)
 
 #define ERR(s) write(STDERR_FILENO, (s), strlen(s))
+
+static int values[VALMAX]; //pozíciókat tároló tömb
+static int length;
 
 //soros porton érkező adatok feldolgozása
 static void lineDivide(char * line){
@@ -28,7 +33,6 @@ static void lineDivide(char * line){
         return; //üres sor érkezett
     }
 
-    int values[VALMAX]; //pozíciókat tároló tömb
     int count = 0;      //érkezett elemek száma
     size_t start = 0;   //honnan kezdje vizsgálni a sort
     for (size_t i = 0; ; i++) {
@@ -48,9 +52,12 @@ static void lineDivide(char * line){
             start = i + 1;
         }
     }
+    
     if (count < 3 || values[0] <= 0) {
+        length = 0;
         return;
     }
+    length = values[0];
 
     /* kiolvasott értékek tesztelése
     printf("vals (%d db):", count);
@@ -59,6 +66,68 @@ static void lineDivide(char * line){
     }
     printf("\n");
     */
+}
+
+void printSnake(){
+    int gameboard[Y_MAX * X_MAX] = {0};
+
+    for (int i = 1; i <= length; i++) {
+        int x1,x2;
+        int y1,y2;
+        x1 = values[i]/7;
+        x2 = x1;
+            switch (values[i]%7) {
+                case 0: y1 = 0; y2 = 0; x2 = x1 + 1; break;
+                case 6:
+                    y1 = 1;
+                    y2 = 1;
+                    x2 = x1 + 1;
+                    break;
+                case 3:
+                    y1 = 2;
+                    y2 = 2;
+                    x2 = x1 + 1;
+                    break;
+                case 4:
+                    y1 = 1;
+                    y2 = 2;
+                    break;
+                case 5:
+                    y1 = 0;
+                    y2 = 1;
+                    break;
+                default: 
+                    y1 = -1;
+                    y2 = -1;
+                    break;
+            }
+            
+
+            if (0 <= y1 && y1 < Y_MAX) {
+                if (0 <= x1 && x1 < X_MAX) {
+                    gameboard[y1*X_MAX + x1] = 1;
+                }
+            }
+            if (0 <= y2 && y2 < Y_MAX) {
+                if (0 <= x2 && x2 < X_MAX) {
+                    gameboard[y2*X_MAX + x2] = 1;
+                }
+            }
+        
+    }
+    for (int i = 0; i < Y_MAX; i++) {
+        for (int j = 0; j < X_MAX; j++) {
+            int state = gameboard[i*X_MAX + j];
+            if (state == 1) {
+                printf("o ");
+            }
+            else {
+                printf(". ");
+            }
+        }
+        printf("\n");
+    }
+    printf("\n");
 }
 
 int main(int argc, char* argv[]){
@@ -113,6 +182,7 @@ int main(int argc, char* argv[]){
                         linebuf[line_pos] = '\0';
                         line_pos = 0;
                         lineDivide(linebuf);
+                        printSnake();
                     }
                     else if (line_pos < LINEBUFLEN) {
                         linebuf[line_pos] = c;
