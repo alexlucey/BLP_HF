@@ -3,7 +3,6 @@
 #include <stdlib.h>
 #include <sys/ioctl.h>
 #include <asm/termbits.h>
-#include <string.h>
 #include <fcntl.h>
 #include <sys/poll.h>
 #include <unistd.h>
@@ -18,17 +17,11 @@
 #define ERR(s) write(STDERR_FILENO, (s), strlen(s))
 
 int main(int argc, char* argv[]){
-    for(int i = 1; i < argc; i++){
-        printf("%s\n", argv[i]);
-    }
-
-    int fd = open(argv[1], O_RDWR);
+    
+    int fd = setup_snake(argc, argv);
     if (fd == -1) {
-        perror(argv[1]);
         exit(EXIT_FAILURE);
     }
-
-    init_serial(fd);
 
     init_STDDIN();
 

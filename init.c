@@ -4,6 +4,9 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <signal.h>
+#include <string.h>
+#include <fcntl.h>
+#include <stdbool.h>
 
 //eredeti stdin
 struct termios2 original;
@@ -11,6 +14,8 @@ struct termios2 original;
 struct termios2 new_stdin;
 
 #define SERIAL_SPEED (115200)
+#define PORT_MAX (50) //soros port maximális hossza pl: /dev/ttyACM0
+#define BUFLEN (63)
 
 //visszaállítja stdin eredeti beállításait
 void restore_stdin(void) {
@@ -57,7 +62,7 @@ void init_serial(int fd){
 
     serial.c_iflag = 0;
     serial.c_oflag = 0;
-    serial.c_lflag &= ~ECHO; // Crucial: disables ECHO
+    serial.c_lflag &= ~ECHO; //ECHO kikapcsolása
 
     // karakterenkénti olvasás engedélyezése
     serial.c_cc[VMIN] = 1; 
@@ -72,4 +77,72 @@ void init_serial(int fd){
         perror("TCSETS2");
         exit(EXIT_FAILURE);
     }
+}
+
+void print_help(void){
+    printf("Usage: snake [OPTIONS], [COMMANDS]\n\n");
+    printf("Options:\n");
+    printf("  -p <port>   Serial port device path (e.g., /dev/ttyACM0)\n");
+    printf("  -s <speed>  Communication speed:\n");
+    printf("                s - slow\n");
+    printf("                m - medium\n");
+    printf("                f - fast\n");
+    printf("  -h          Show this help message and exit\n\n");
+    printf("Example:\n");
+    printf("  snake -p /dev/ttyACM0 -s f\n\n");
+    printf("Commands:\n");
+    printf("                b -  turn snake left (relative to current direction)\n");
+    printf("                j -  turn snake right (relative to current direction)\n");
+    printf("                ~ -  exit game\n\n");
+}
+
+//Feldolgozza kapcsolókat és beállítja a játékot.
+//A visszatérési érték a soros port filedescriptora.
+int setup_snake(int argc, char* argv[]){
+    char port_name[PORT_MAX + 1];
+    port_name[PORT_MAX] = '\0';
+    char speed;
+    int opt;
+    while((opt = getopt(argc, argv, "p:s:h")) != -1){
+        switch (opt) {
+            case 'p':
+                strcpy(port_name, optarg);
+                break;
+            case 's':
+                speed = *optarg;
+                //Ha a választott sebesség  invalid akkor alapértelmezetten közepes sebesség
+                if ((speed != 's') && (speed != 'm') && (speed != 'f')) {
+                    printf("Default speed selected (medium)\n");
+                }
+                break;
+            case 'h':
+                print_help();
+                return -1;
+                break;
+            default:
+                return -1;
+        }
+    }
+    int fd = open(port_name, O_RDWR);
+    if (fd == -1) {
+        return -1;
+    }
+    //Itt már be kell állítani a soros portot mert olvsni, és írni fogunk
+    init_serial(fd);
+    //stk3700 resetelése
+    write(fd, "~", 1);
+
+    char buf[BUFLEN + 1];
+    buf[BUFLEN] = '\0';
+    int n;
+    bool setting_up = true;
+    while(setting_up && (n = read(fd, buf, BUFLEN)) > 0){
+        if((strcmp(buf, "Select speed (s-slow, m-medium, f-fast):\r\n")) == 0){
+            //sebesség beállítása
+            write(fd, &speed, 1);
+            setting_up = false;
+        }
+    }
+
+    return fd;
 }
