@@ -1,4 +1,5 @@
 #include "init.h"
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/ioctl.h>
@@ -10,11 +11,17 @@
 #include <stdbool.h>
 
 #define BUFLEN (63)
+#define LINEBUFLEN (256)
+#define VALMAX (256)
 
 #define STDIN_INDEX (0)
 #define SERIAL_INDEX (1)
 
 #define ERR(s) write(STDERR_FILENO, (s), strlen(s))
+
+static void lineDivide(char * line){
+    
+}
 
 int main(int argc, char* argv[]){
     
@@ -39,8 +46,11 @@ int main(int argc, char* argv[]){
 
     int n;
     char buf[BUFLEN + 1];
+    char linebuf[LINEBUFLEN + 1];
+    linebuf[LINEBUFLEN] = '\0';
     buf[BUFLEN] = '\0';
     bool run = true;
+    size_t line_pos = 0;
     while(run && ((n = poll(pfd, 2, 1000)) != -1)){
         if(pfd[STDIN_INDEX].revents & POLLIN){
             char command;
@@ -58,7 +68,25 @@ int main(int argc, char* argv[]){
             if(m != -1){
                 write(STDOUT_FILENO, buf, m);
             }
+            if(m > 0){
+                for (ssize_t i = 0; i < m; i++) {
+                    char c = buf[i];
+                    if (c == '\n') {
+                        linebuf[line_pos] = '\0';
+                        line_pos = 0;
+                        lineDivide(linebuf);
+                    }
+                    else if (line_pos < LINEBUFLEN) {
+                        linebuf[line_pos] = c;
+                        line_pos++;
+                    }
+                    else {
+                        line_pos = 0;
+                    }
+                }
+            }
         }
+        
     }
 
     close(fd);
