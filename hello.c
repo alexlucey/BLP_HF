@@ -1,19 +1,23 @@
-#include "test.h"
+#include "init.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/ioctl.h>
 #include <asm/termbits.h>
 #include <string.h>
 #include <fcntl.h>
+#include <sys/poll.h>
 #include <unistd.h>
+#include <poll.h>
+#include <stdbool.h>
 
-#define SERIAL_SPEED (115200)
 #define BUFLEN (63)
+
+#define STDIN_INDEX (0)
+#define SERIAL_INDEX (1)
 
 #define ERR(s) write(STDERR_FILENO, (s), strlen(s))
 
 int main(int argc, char* argv[]){
-    test_function();
     for(int i = 1; i < argc; i++){
         printf("%s\n", argv[i]);
     }
@@ -24,48 +28,44 @@ int main(int argc, char* argv[]){
         exit(EXIT_FAILURE);
     }
 
-    // soros port beállítása
-    struct termios2 serial;
+    init_serial(fd);
 
-    // aktuális beállítások kiolvasása
-    if (ioctl(fd, TCGETS2, &serial) == -1) {
-        perror("TCGETS2");
-        exit(EXIT_FAILURE);
-    }
-    // 8-bites keretméret, vétel engedélyezése, modem control tiltása
-    serial.c_cflag = CS8 | CREAD | CLOCAL;
+    init_STDDIN();
 
-    serial.c_iflag = 0;
-    serial.c_oflag = 0;
-    serial.c_lflag = 0; // Crucial: disables ECHO and ICANON
+    // fájldescriptorok listája
+    struct pollfd pfd[2] = {
+        [STDIN_INDEX] = {
+            .fd = STDIN_FILENO,
+            .events = POLLIN
+        },
+        [SERIAL_INDEX] = {
+            .fd = fd,
+            .events = POLLIN
+        }
+    };
 
-    // karakterenkénti olvasás engedélyezése
-    serial.c_cc[VMIN] = 1; 
-
-    // nem-kanonikus olvasás időlimitje tizedmásodpercben
-    serial.c_cc[VTIME] = 5;
-
-    // baud rate beállítása
-    serial.c_ispeed = SERIAL_SPEED;
-    serial.c_ospeed = SERIAL_SPEED;
-    // új beállítások kiírása
-    if (ioctl(fd, TCSETS2, &serial) == -1) {
-        perror("TCSETS2");
-        exit(EXIT_FAILURE);
-    }
-        // olvasás az soros port-ról
+    int n;
     char buf[BUFLEN + 1];
     buf[BUFLEN] = '\0';
-    ssize_t n;
-    while ((n = read(fd, buf, BUFLEN)) > 0) {
-        // string lezárása
-        buf[n] = '\0';
-        // kiírás a soros portra
-        if (write(STDOUT_FILENO, buf, n) != n) {
-            ERR("Transmit error.");   
+    bool run = true;
+    while(run && ((n = poll(pfd, 2, 1000)) != -1)){
+        if(pfd[STDIN_INDEX].revents & POLLIN){
+            char command;
+            ssize_t m = read(STDIN_FILENO, &command, 1);
+            // '~' karakter jelezze a játék végét
+            if(command == '~'){
+                run = false;
+            }
+            if(m == 1){
+                write(fd, &command, m);
+            }
         }
-
-        //write(STDOUT_FILENO, "\r\n", 2);
+        if(pfd[SERIAL_INDEX].revents & POLLIN){
+            ssize_t m = read(fd, buf, BUFLEN);
+            if(m != -1){
+                write(STDOUT_FILENO, buf, m);
+            }
+        }
     }
 
     close(fd);

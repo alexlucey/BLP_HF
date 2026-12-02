@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 
 project(snake)
 
-set(source_files hello.c test.c test.h)
+set(source_files hello.c init.c init.h)
 
 add_executable(snake ${source_files})
 
