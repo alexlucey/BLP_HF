@@ -19,8 +19,46 @@
 
 #define ERR(s) write(STDERR_FILENO, (s), strlen(s))
 
+//soros porton érkező adatok feldolgozása
 static void lineDivide(char * line){
-    
+    //Megkeresi a sor lezárását és a végére lezáró 0-t rak
+    size_t end_pos = strcspn(line, "\r\n");
+    line[end_pos] = '\0';
+    if (line[0] == '\0') {
+        return; //üres sor érkezett
+    }
+
+    int values[VALMAX]; //pozíciókat tároló tömb
+    int count = 0;      //érkezett elemek száma
+    size_t start = 0;   //honnan kezdje vizsgálni a sort
+    for (size_t i = 0; ; i++) {
+        if (line[i] == ' ' || line[i] == '\0') {
+            if (i > start && count < VALMAX) {
+                char saved = line[i];           // elmenti a szóközt vagy a lezáró 0-t
+                line[i] = '\0';                 //az atoi függvény miatt kell
+                char * part = &line[start];     //átadjuk azt a memóriacímet ahonnan kezdve ki kell olvasni a stringet
+                int value = atoi(part);   // a stringet számmá alakítja
+                values[count] = value;
+                count++;
+                line[i] = saved;
+            }
+            if (line[i] == '\0') {
+                break;
+            }
+            start = i + 1;
+        }
+    }
+    if (count < 3 || values[0] <= 0) {
+        return;
+    }
+
+    /* kiolvasott értékek tesztelése
+    printf("vals (%d db):", count);
+    for (int j = 0; j<count; j++) {
+        printf(" [%d]=%d",j,values[j]);
+    }
+    printf("\n");
+    */
 }
 
 int main(int argc, char* argv[]){
