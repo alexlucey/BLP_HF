@@ -16,6 +16,7 @@
 #define VALMAX (256)
 #define X_MAX (16)
 #define Y_MAX (6)
+#define NAME_MAX (50)
 
 #define STDIN_INDEX (0)
 #define SERIAL_INDEX (1)
@@ -25,6 +26,28 @@
 static int values[VALMAX]; //pozíciókat tároló tömb
 static int length;
 static int food;
+extern char username[NAME_MAX + 1];
+
+void scoreBoard(){
+    FILE * fp = fopen("scoreboard.txt", "a");
+    if (fp == NULL) {
+        ERR("Failed to open scoreboard.txt");
+        exit(EXIT_FAILURE);
+    }
+    char line[128];
+    int n = snprintf(line, sizeof(line),"%s: %d\n",username,length);
+    if (n > 0) {
+        int x = fwrite(line, 1, n, fp);
+        if (x < n) {
+            ERR("Failed to write scoreboard.txt");
+            fflush(fp);
+            fclose(fp);
+            exit(EXIT_FAILURE);
+        }
+    }
+    fflush(fp);
+    fclose(fp);
+}
 
 //soros porton érkező adatok feldolgozása
 static void lineDivide(char * line){
@@ -56,11 +79,13 @@ static void lineDivide(char * line){
     }
     
     if (count < 3 || values[0] <= 0) {
-        length = 0;
         return;
     }
-    length = values[0];
-    food = values[length+1];
+
+    if (values[0] > 0) {
+        length = values[0];
+        food = values[length+1];
+    }
 }
 
 void xyConvert(int i, int *xn, int *yn){
@@ -269,6 +294,9 @@ int main(int argc, char* argv[]){
                         linebuf[line_pos] = '\0';
                         line_pos = 0;
                         lineDivide(linebuf);
+                        if((strcmp(linebuf, "GAME OVER")) == 0){
+                            run = false;
+                        }
                         printSnake();
                     }
                     else if (line_pos < LINEBUFLEN) {
@@ -280,10 +308,11 @@ int main(int argc, char* argv[]){
                     }
                 }
             }
+            
         }
         
     }
-
+    scoreBoard();
     close(fd);
 
     return 0;

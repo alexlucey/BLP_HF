@@ -18,6 +18,8 @@ struct termios2 new_stdin;
 #define BUFLEN (63)
 #define NAME_MAX (50)
 
+char username[NAME_MAX + 1];
+
 //visszaállítja stdin eredeti beállításait
 void restore_stdin(void) {
     ioctl(STDIN_FILENO, TCSETS2, &original);
@@ -103,8 +105,6 @@ void print_help(void){
 int setup_snake(int argc, char* argv[]){
     char port_name[PORT_MAX + 1];
     port_name[PORT_MAX] = '\0';
-    char username[NAME_MAX + 1];
-    username[NAME_MAX] = '\0';
     char speed;
     int opt;
     while((opt = getopt(argc, argv, "u:p:s:h")) != -1){
