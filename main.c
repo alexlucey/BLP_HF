@@ -9,6 +9,7 @@
 #include <unistd.h>
 #include <poll.h>
 #include <stdbool.h>
+#include <string.h>
 
 #define BUFLEN (63)
 #define LINEBUFLEN (256)
