@@ -16,6 +16,7 @@ struct termios2 new_stdin;
 #define SERIAL_SPEED (115200)
 #define PORT_MAX (50) //soros port maximális hossza pl: /dev/ttyACM0
 #define BUFLEN (63)
+#define NAME_MAX (50)
 
 //visszaállítja stdin eredeti beállításait
 void restore_stdin(void) {
@@ -82,6 +83,7 @@ void init_serial(int fd){
 void print_help(void){
     printf("Usage: snake [OPTIONS], [COMMANDS]\n\n");
     printf("Options:\n");
+    printf("  -u <user>   Username\n");
     printf("  -p <port>   Serial port device path (e.g., /dev/ttyACM0)\n");
     printf("  -s <speed>  Communication speed:\n");
     printf("                s - slow\n");
@@ -101,10 +103,16 @@ void print_help(void){
 int setup_snake(int argc, char* argv[]){
     char port_name[PORT_MAX + 1];
     port_name[PORT_MAX] = '\0';
+    char username[NAME_MAX + 1];
+    username[NAME_MAX] = '\0';
     char speed;
     int opt;
-    while((opt = getopt(argc, argv, "p:s:h")) != -1){
+    while((opt = getopt(argc, argv, "u:p:s:h")) != -1){
         switch (opt) {
+            case 'u':
+                strncpy(username, optarg, NAME_MAX);
+                username[NAME_MAX] = '\0';
+                break;
             case 'p':
                 strcpy(port_name, optarg);
                 break;
@@ -137,6 +145,7 @@ int setup_snake(int argc, char* argv[]){
     int n;
     bool setting_up = true;
     while(setting_up && (n = read(fd, buf, BUFLEN)) > 0){
+        buf[n] = '\0';
         if((strcmp(buf, "Select speed (s-slow, m-medium, f-fast):\r\n")) == 0){
             //sebesség beállítása
             write(fd, &speed, 1);

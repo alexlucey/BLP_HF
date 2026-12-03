@@ -11,9 +11,9 @@
             "request": "launch",
             "program": "${workspaceFolder}/build/snake",
             "args": [
+                "-u", "Noemi",
                 "-p", "/dev/ttyACM0",
-                "-s", "m",
-                "-h"
+                "-s", "m"
             ],
             "stopAtEntry": false,
             "cwd": "${fileDirname}",
