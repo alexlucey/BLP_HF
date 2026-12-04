@@ -11,7 +11,7 @@
             "request": "launch",
             "program": "${workspaceFolder}/build/snake",
             "args": [
-                "-u", "Noemi",
+                "-u", "Alex",
                 "-p", "/dev/ttyACM0",
                 "-s", "m"
             ],

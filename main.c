@@ -21,6 +21,13 @@
 #define STDIN_INDEX (0)
 #define SERIAL_INDEX (1)
 
+#define CLEAR "\033[2J\033[H"
+#define GREEN "\033[32m"
+#define RED   "\033[31m"
+#define GRAY  "\033[90m"
+#define BLUE  "\033[34m"
+#define RESET "\033[0m"
+
 #define ERR(s) write(STDERR_FILENO, (s), strlen(s))
 
 static int values[VALMAX]; //pozíciókat tároló tömb
@@ -214,23 +221,24 @@ void printSnake(){
         gameboard[yn*X_MAX + xn] = 2;
     
     int n = 0;
-    char buf[256];
-    buf[255] = '\0';
+    char buf[4096];
+    buf[4095] = '\0';
+
+    write(STDOUT_FILENO, CLEAR, strlen(CLEAR));
+
+    printf("%sSCORE: %d%s\n", BLUE, length, RESET);
 
     for (int y = 0; y < Y_MAX-1; y++) {
         for (int x = 0; x < X_MAX-1; x++) {
             int state = gameboard[y*X_MAX + x];
             if (state == 1) {
-                buf[n++] = 'o';
-                buf[n++] = ' ';
+                n += sprintf(&buf[n], GREEN"o "RESET);
             }
             else if (state == 2) {
-                buf[n++] = 'X';
-                buf[n++] = ' ';
+                n += sprintf(&buf[n], RED"X "RESET);
             }
             else {
-                buf[n++] = '.';
-                buf[n++] = ' ';
+                n += sprintf(&buf[n], GRAY". "RESET);
             }
         }
         buf[n++] = '\n';
@@ -314,6 +322,9 @@ int main(int argc, char* argv[]){
     }
     scoreBoard();
     close(fd);
+
+    system("chmod +x leaderboard.sh");
+    system("./leaderboard.sh");
 
     return 0;
 }
