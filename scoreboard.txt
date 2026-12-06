@@ -25,3 +25,4 @@ Alex: 2
 Alex: 4
 Alex: 4
 Alex: 3
+Alex: 0

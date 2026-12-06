@@ -93,10 +93,11 @@ void print_help(void){
     printf("                f - fast\n");
     printf("  -h          Show this help message and exit\n\n");
     printf("Example:\n");
-    printf("  snake -p /dev/ttyACM0 -s f\n\n");
+    printf("  snake -p /dev/ttyACM0 -s f -u MyUsername\n\n");
     printf("Commands:\n");
     printf("                b -  turn snake left (relative to current direction)\n");
     printf("                j -  turn snake right (relative to current direction)\n");
+    printf("                p -  pause game\n");
     printf("                ~ -  exit game\n\n");
 }
 
