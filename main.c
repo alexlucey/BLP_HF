@@ -35,7 +35,7 @@ static int length;
 static int food;
 extern char username[NAME_MAX + 1];
 
-void scoreBoard(){
+void scoreboard(){
     FILE * fp = fopen("scoreboard.txt", "a");
     if (fp == NULL) {
         ERR("Failed to open scoreboard.txt");
@@ -95,7 +95,7 @@ static void lineDivide(char * line){
     }
 }
 
-void xyConvert(int i, int *xn, int *yn){
+void xyConvert(int i, int *x, int *y){
     int col,row,isHorizontal;
         isHorizontal = (values[i]%7 == 0 || values[i]%7 == 3 || values[i]%7 == 6);
         if (values[i] == 43 || values[i] == 44) {
@@ -117,36 +117,43 @@ void xyConvert(int i, int *xn, int *yn){
                 case 6: row = 2;  break;
                 default: row = -1; break;
             }
-        if (xn != NULL) {
-            *xn = col;
+        if (x != NULL) {
+            *x = col;
         }
-        if (yn != NULL) {
-            *yn = row;
+        if (y != NULL) {
+            *y = row;
         }
 }
 
 void printSnake(){
     int gameboard[Y_MAX * X_MAX] = {0};
     int prev_x = -1, prev_y = -1;
-    int xn, yn;
+    int x, y;
     if (length > 0){
         for (int i = 1; i <= length; i++) {
-        xyConvert(i, &xn, &yn);
-            if (0 <= yn && yn < Y_MAX && 0 <= xn && xn < X_MAX) {
-                if (yn == prev_y && prev_x != -1  && abs(xn - prev_x)<=2) {
-                    int start_x = (prev_x < xn) ? prev_x : xn;
-                    int end_x = (prev_x > xn) ? prev_x : xn;
-                    for (int x = start_x; x <= end_x; x++) {
-                        gameboard[yn*X_MAX + x] = 1;
+        xyConvert(i, &x, &y);
+            if (0 <= y && y < Y_MAX && 0 <= x && x < X_MAX) {
+                if (y == prev_y && prev_x != -1  && abs(x - prev_x)<=2) {
+                    int start_x = (prev_x < x) ? prev_x : x;
+                    int end_x = (prev_x > x) ? prev_x : x;
+                    for (int ix = start_x; ix <= end_x; ix++) {
+                        gameboard[y*X_MAX + ix] = 1;
                     }
                 }
-                gameboard[yn*X_MAX + xn] = 1;
-                prev_x = xn;
-                prev_y = yn;
+                if (x == prev_x && prev_y != -1  && abs(y - prev_y)<=2) {
+                    int start_y = (prev_y < y) ? prev_y : y;
+                    int end_y = (prev_y > y) ? prev_y : y;
+                    for (int iy = start_y; iy <= end_y; iy++) {
+                        gameboard[iy*X_MAX + x] = 1;
+                    }
+                }
+                gameboard[y*X_MAX + x] = 1;
+                prev_x = x;
+                prev_y = y;
             }
         }
-        xyConvert(length+1, &xn, &yn);
-        gameboard[yn*X_MAX + xn] = 2;
+        xyConvert(length+1, &x, &y);
+        gameboard[y*X_MAX + x] = 2;
     
     int n = 0;
     char buf[4096];
@@ -156,9 +163,9 @@ void printSnake(){
 
     printf("%sSCORE: %d%s\n", BLUE, length, RESET);
 
-    for (int y = 0; y < Y_MAX-1; y++) {
-        for (int x = 0; x < X_MAX-1; x++) {
-            int state = gameboard[y*X_MAX + x];
+    for (int jy = 0; jy < Y_MAX-1; jy++) {
+        for (int jx = 0; jx < X_MAX-1; jx++) {
+            int state = gameboard[jy*X_MAX + jx];
             if (state == 1) {
                 n += sprintf(&buf[n], GREEN"o "RESET);
             }
@@ -248,7 +255,7 @@ int main(int argc, char* argv[]){
         }
         
     }
-    scoreBoard();
+    scoreboard();
     close(fd);
 
     system("chmod +x leaderboard.sh");
