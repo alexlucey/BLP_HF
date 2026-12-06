@@ -126,71 +126,6 @@ void xyConvert(int i, int *xn, int *yn){
 }
 
 void printSnake(){
-    /*
-    int gameboard[Y_MAX * X_MAX] = {0};
-    if (length > 0) {
-        for (int i = 1; i <= length; i++) {
-        int x1,x2;
-        int y1,y2;
-        x1 = (values[i] == 43 || values[i] == 44) ? 7 : values[i]/7;
-        x2 = x1;
-            switch (values[i]%7) {
-                case 0: y1 = 0; y2 = 0; x2 = x1 + 1; break;
-                case 1: y1 = 0; y2 = 1; break;
-                case 2: y1 = 1; y2 = 2; break;
-                case 6:
-                    y1 = 1;
-                    y2 = 1;
-                    //x2 = x1 + 1;
-                    break;
-                case 3:
-                    y1 = 2;
-                    y2 = 2;
-                    //x2 = x1 + 1;
-                    break;
-                case 4:
-                    y1 = 1;
-                    y2 = 2;
-                    break;
-                case 5:
-                    y1 = 0;
-                    y2 = 1;
-                    break;
-                default: 
-                    y1 = -1;
-                    y2 = -1;
-                    break;
-            }
-            
-
-            if (0 <= y1 && y1 < Y_MAX) {
-                if (0 <= x1 && x1 < X_MAX) {
-                    gameboard[y1*X_MAX + x1] = 1;
-                }
-            }
-            if (0 <= y2 && y2 < Y_MAX) {
-                if (0 <= x2 && x2 < X_MAX) {
-                    gameboard[y2*X_MAX + x2] = 1;
-                }
-            }
-        
-    }
-    for (int i = 0; i < Y_MAX; i++) {
-        for (int j = 0; j < X_MAX; j++) {
-            int state = gameboard[i*X_MAX + j];
-            if (state == 1) {
-                printf("= ");
-            }
-            else {
-                printf(". ");
-            }
-        }
-        printf("\n");
-    }
-    printf("\n");
-    }
-    */
-    
     int gameboard[Y_MAX * X_MAX] = {0};
     int prev_x = -1, prev_y = -1;
     int xn, yn;
@@ -198,13 +133,6 @@ void printSnake(){
         for (int i = 1; i <= length; i++) {
         xyConvert(i, &xn, &yn);
             if (0 <= yn && yn < Y_MAX && 0 <= xn && xn < X_MAX) {
-                if (xn == prev_x && prev_y != -1 && abs(yn - prev_y)<=2) {
-                    int start_y = (prev_y < yn) ? prev_y : yn;
-                    int end_y = (prev_y > yn) ? prev_y : yn;
-                    for (int y = start_y; y <= end_y; y++) {
-                        gameboard[y*X_MAX + xn] = 1;
-                    }
-                }
                 if (yn == prev_y && prev_x != -1  && abs(xn - prev_x)<=2) {
                     int start_x = (prev_x < xn) ? prev_x : xn;
                     int end_x = (prev_x > xn) ? prev_x : xn;
