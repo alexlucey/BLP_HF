@@ -30,21 +30,23 @@
 
 #define ERR(s) write(STDERR_FILENO, (s), strlen(s))
 
-static int values[VALMAX]; //pozíciókat tároló tömb
-static int length;
-static int food;
+static int values[VALMAX];           // az indexeket tároló tömb (index = 7*karakter + szegmens)
+static int length;                   // a kígyó hossza
+static int food;                     // az étel indexe
+static int gameboard[Y_MAX * X_MAX]; // a játéktér elemeit tároló tömb : 0-szabad 1-kígyó 2-étel
 extern char username[NAME_MAX + 1];
 
+//Az eredmények fájlba írása
 void scoreboard(){
-    FILE * fp = fopen("scoreboard.txt", "a");
+    FILE * fp = fopen("scoreboard.txt", "a");   //fájl megnyitása, a -> írás a fájl végére
     if (fp == NULL) {
         ERR("Failed to open scoreboard.txt");
         exit(EXIT_FAILURE);
     }
     char line[128];
-    int n = snprintf(line, sizeof(line),"%s: %d\n",username,length);
+    int n = snprintf(line, sizeof(line),"%s: %d\n",username,length);    //formázott szöveg biztonságos eltárolása
     if (n > 0) {
-        int x = fwrite(line, 1, n, fp);
+        int x = fwrite(line, 1, n, fp); //nyers fájlba írás
         if (x < n) {
             ERR("Failed to write scoreboard.txt");
             fflush(fp);
@@ -56,27 +58,27 @@ void scoreboard(){
     fclose(fp);
 }
 
-//soros porton érkező adatok feldolgozása
+//Soros porton érkező adatok feldolgozása
 static void lineDivide(char * line){
-    //Megkeresi a sor lezárását és a végére lezáró 0-t rak
-    size_t end_pos = strcspn(line, "\r\n");
+    //Megkeresi a sor végét és oda lezáró 0-t rak
+    int end_pos = strcspn(line, "\r\n");
     line[end_pos] = '\0';
     if (line[0] == '\0') {
         return; //üres sor érkezett
     }
 
-    int count = 0;      //érkezett elemek száma
-    size_t start = 0;   //honnan kezdje vizsgálni a sort
-    for (size_t i = 0; ; i++) {
+    int count = 0;      //az érkezett elemek száma
+    int start = 0;      //honnan kezdje vizsgálni a sort
+    for (int i = 0; ; i++) {
         if (line[i] == ' ' || line[i] == '\0') {
             if (i > start && count < VALMAX) {
                 char saved = line[i];           // elmenti a szóközt vagy a lezáró 0-t
-                line[i] = '\0';                 //az atoi függvény miatt kell
-                char * part = &line[start];     //átadjuk azt a memóriacímet ahonnan kezdve ki kell olvasni a stringet
-                int value = atoi(part);   // a stringet számmá alakítja
-                values[count] = value;
+                line[i] = '\0';                 // az atoi függvény miatt kell
+                char * part = &line[start];     // átadjuk azt a memóriacímet ahonnan kezdve ki kell olvasni a stringet
+                int value = atoi(part);   // a stringet int típusúvá alakítja
+                values[count] = value;         // elmenti a megfeleő helyre
                 count++;
-                line[i] = saved;
+                line[i] = saved;                // visszaállítja az eredeti állapotot
             }
             if (line[i] == '\0') {
                 break;
@@ -85,8 +87,9 @@ static void lineDivide(char * line){
         }
     }
     
+    //Ha nem érkezett valid érték visszatér
     if (count < 3 || values[0] <= 0) {
-        return;
+        return;     
     }
 
     if (values[0] > 0) {
@@ -95,19 +98,22 @@ static void lineDivide(char * line){
     }
 }
 
+//Adott index x,y koordinátává alakítása
 void xyConvert(int i, int *x, int *y){
-    int col,row,isHorizontal;
-        isHorizontal = (values[i]%7 == 0 || values[i]%7 == 3 || values[i]%7 == 6);
-        if (values[i] == 43 || values[i] == 44) {
+    int col,row,isHorizontal,seg,character;
+    seg = values[i]%7;
+    character = values[i]/7;
+        isHorizontal = (seg == 0 || seg == 3 || seg == 6);
+        if (values[i] == 43 || values[i] == 44) {   //kivételek az utolsó karakteren
             col = 14;
         }
-        else if (isHorizontal) {
-            col = (values[i]/7 *2) + 1;
+        else if (isHorizontal) {    //vízszintes szegmensegek a páratlan x koordinátákon
+            col = (character *2) + 1;
         }
-        else {
-            col = (values[i]/7 *2);
+        else {                      //függőleges szegmensek a páros x koordinátákon
+            col = (character *2);
         }
-            switch (values[i]%7) {
+            switch (seg) {
                 case 0: row = 0; break;
                 case 1: row = 1; break;
                 case 2: row = 3; break;
@@ -125,64 +131,76 @@ void xyConvert(int i, int *x, int *y){
         }
 }
 
-void printSnake(){
-    int gameboard[Y_MAX * X_MAX] = {0};
+//A játéktér betöltése
+void loadGame(){
+    memset(gameboard, 0, sizeof(gameboard));    //a játéktér kinullázása
     int prev_x = -1, prev_y = -1;
     int x, y;
-    if (length > 0){
-        for (int i = 1; i <= length; i++) {
+    //A kígyó testrészeinek betöltése
+    for (int i = 1; i <= length; i++) {
         xyConvert(i, &x, &y);
             if (0 <= y && y < Y_MAX && 0 <= x && x < X_MAX) {
+                //A vízszintes "üres" helyek feltöltése
                 if (y == prev_y && prev_x != -1  && abs(x - prev_x)<=2) {
+                    // A kezdő és záró pozíciók meghatározása mindkét két irány esetén
                     int start_x = (prev_x < x) ? prev_x : x;
                     int end_x = (prev_x > x) ? prev_x : x;
                     for (int ix = start_x; ix <= end_x; ix++) {
                         gameboard[y*X_MAX + ix] = 1;
                     }
                 }
+                //A függőleges "üres" helyek feltöltése
                 if (x == prev_x && prev_y != -1  && abs(y - prev_y)<=2) {
+                    // A kezdő és záró pozíciók meghatározása mindkét két irány esetén
                     int start_y = (prev_y < y) ? prev_y : y;
                     int end_y = (prev_y > y) ? prev_y : y;
                     for (int iy = start_y; iy <= end_y; iy++) {
                         gameboard[iy*X_MAX + x] = 1;
                     }
                 }
-                gameboard[y*X_MAX + x] = 1;
+                gameboard[y*X_MAX + x] = 1; //kígyó státusz beállítása
+
+                //korábbi pozíciók frissítése
                 prev_x = x;
                 prev_y = y;
             }
         }
         xyConvert(length+1, &x, &y);
-        gameboard[y*X_MAX + x] = 2;
-    
+        gameboard[y*X_MAX + x] = 2;         //étel státusz beállítása
+}
+
+// A játéktér kirajzolása
+void printGame(){
+if (length > 0){
+    loadGame();
     int n = 0;
     char buf[4096];
     buf[4095] = '\0';
 
     write(STDOUT_FILENO, CLEAR, strlen(CLEAR));
+    
+    printf("%sSCORE: %d%s\n", BLUE, length, RESET); //A pontszám kiírása
 
-    printf("%sSCORE: %d%s\n", BLUE, length, RESET);
-
+    //A játékelemek kiírása
     for (int jy = 0; jy < Y_MAX-1; jy++) {
         for (int jx = 0; jx < X_MAX-1; jx++) {
             int state = gameboard[jy*X_MAX + jx];
             if (state == 1) {
-                n += sprintf(&buf[n], GREEN"o "RESET);
+                n += sprintf(&buf[n], GREEN"o "RESET);  //zöld kígyó
             }
             else if (state == 2) {
-                n += sprintf(&buf[n], RED"X "RESET);
+                n += sprintf(&buf[n], RED"X "RESET);    //piros étel
             }
             else {
-                n += sprintf(&buf[n], GRAY". "RESET);
+                n += sprintf(&buf[n], GRAY". "RESET);   //szürke szabad mező
             }
         }
-        buf[n++] = '\n';
+        buf[n++] = '\n';    //A sorvégeken (15 elem után) sortörés
     }
     buf[n++] = '\n';
 
     write(STDOUT_FILENO, buf, n);
-    }
-    
+}    
 }
 
 int main(int argc, char* argv[]){
@@ -225,6 +243,7 @@ int main(int argc, char* argv[]){
                 write(fd, &command, m);
             }
         }
+        //A soros porton érkező adatok feldolgozása
         if(pfd[SERIAL_INDEX].revents & POLLIN){
             ssize_t m = read(fd, buf, BUFLEN);
             if(m != -1){
@@ -242,7 +261,7 @@ int main(int argc, char* argv[]){
                         if((strcmp(linebuf, "GAME OVER")) == 0){
                             run = false;
                         }
-                        printSnake();
+                        printGame();
                     }
                     else if (line_pos < LINEBUFLEN) {
                         linebuf[line_pos] = c;

@@ -68,9 +68,28 @@ Noemi: 5
 Noemi: 18
 Noemi: 8
 Noemi: 16
+<<<<<<< HEAD
 Alex: 9
 Alex: 3
 Alex: 2
 Alex: 3
 Alex: 3
 Alex: 4
+=======
+Noemi: 12
+Noemi: 13
+Noemi: 8
+Noemi: 13
+Noemi: 8
+Noemi: 5
+Noemi: 3
+Noemi: 3
+Noemi: 15
+Noemi: 11
+Noemi: 2
+Noemi: 2
+Noemi: 3
+Noemi: 14
+Noemi: 17
+Noemi: 9
+>>>>>>> 71b3db7 (loadGame és kommentek)
