@@ -68,3 +68,9 @@ Noemi: 5
 Noemi: 18
 Noemi: 8
 Noemi: 16
+Alex: 9
+Alex: 3
+Alex: 2
+Alex: 3
+Alex: 3
+Alex: 4

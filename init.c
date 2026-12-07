@@ -27,7 +27,7 @@ void restore_stdin(void) {
 
 void handle_signal(int sig) {
     (void)sig;
-    exit(0); // Forces atexit(restore_stdin) and atexit(close_serial) to run!
+    exit(0); // fusson le az atexit
 }
 
  void init_STDDIN(void){

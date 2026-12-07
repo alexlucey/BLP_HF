@@ -233,10 +233,12 @@ int main(int argc, char* argv[]){
             if(m > 0){
                 for (ssize_t i = 0; i < m; i++) {
                     char c = buf[i];
+                    //bejött egy sor
                     if (c == '\n') {
                         linebuf[line_pos] = '\0';
                         line_pos = 0;
                         lineDivide(linebuf);
+                        //leállási feltétel
                         if((strcmp(linebuf, "GAME OVER")) == 0){
                             run = false;
                         }
@@ -258,6 +260,7 @@ int main(int argc, char* argv[]){
     scoreboard();
     close(fd);
 
+    //script futtathatóvá tétele és futtatása
     system("chmod +x leaderboard.sh");
     system("./leaderboard.sh");
 
